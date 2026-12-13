@@ -1,8 +1,5 @@
-import { findByPropsLazy } from "@webpack";
 import { SelectedGuildStore, Tooltip } from "@webpack/common";
 import definePlugin from "@utils/types";
-
-const GuildSettingsActions = findByPropsLazy("open", "setSection");
 
 function AuditLogIcon() {
     return (
@@ -10,6 +7,27 @@ function AuditLogIcon() {
             <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z" />
         </svg>
     );
+}
+
+function openAuditLogViaUI() {
+    // 1. Кликаем по заголовку сервера в левом верхнем углу, чтобы открыть его меню
+    const guildHeader = document.querySelector('header[class*="header_"]') as HTMLElement | null;
+    if (!guildHeader) return;
+    guildHeader.click();
+
+    // 2. Через 80 мс нажимаем "Настройки сервера" в открывшемся меню
+    setTimeout(() => {
+        const settingsItem = Array.from(document.querySelectorAll('[role="menuitem"]'))
+            .find(el => el.textContent?.includes("Настройки сервера") || el.textContent?.includes("Server Settings")) as HTMLElement | undefined;
+        settingsItem?.click();
+
+        // 3. Еще через 150 мс выбираем вкладку "Журнал аудита"
+        setTimeout(() => {
+            const auditTab = Array.from(document.querySelectorAll('[role="tab"]'))
+                .find(el => el.textContent?.trim() === "Журнал аудита" || el.textContent?.trim() === "Audit Log") as HTMLElement | undefined;
+            auditTab?.click();
+        }, 150);
+    }, 80);
 }
 
 export default definePlugin({
@@ -39,14 +57,7 @@ export default definePlugin({
                         role="button"
                         tabIndex={0}
                         aria-label="Журнал аудита"
-                        onClick={() => {
-                            GuildSettingsActions.open(guildId);
-                            setTimeout(() => {
-                                const tab = Array.from(document.querySelectorAll('[role="tab"]'))
-                                    .find(el => el.textContent?.trim() === "Журнал аудита") as HTMLElement | undefined;
-                                tab?.click();
-                            }, 100);
-                        }}
+                        onClick={openAuditLogViaUI}
                         style={{
                             display: "flex",
                             alignItems: "center",

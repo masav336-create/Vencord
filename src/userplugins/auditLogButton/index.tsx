@@ -39,7 +39,10 @@ export default definePlugin({
                         role="button"
                         tabIndex={0}
                         aria-label="Журнал аудита"
-                        onClick={() => GuildSettingsActions.open(guildId, "AUDIT_LOG")}
+                        onClick={() => {
+                            GuildSettingsActions.open(guildId, "AUDIT_LOG");
+                            setTimeout(() => GuildSettingsActions.setSection("AUDIT_LOG"), 50);
+                        }}
                         style={{
                             display: "flex",
                             alignItems: "center",

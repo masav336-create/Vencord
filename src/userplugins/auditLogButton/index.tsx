@@ -1,8 +1,5 @@
-import { findByPropsLazy } from "@webpack";
-import { SelectedGuildStore, Tooltip } from "@webpack/common";
+import { GuildStore, SelectedGuildStore, Tooltip } from "@webpack/common";
 import definePlugin from "@utils/types";
-
-const GuildSettingsActions = findByPropsLazy("open", "setSection");
 
 function AuditLogIcon() {
     return (
@@ -12,27 +9,46 @@ function AuditLogIcon() {
     );
 }
 
-function openAuditLog() {
+function clickElementByText(text: string, root: ParentNode = document) {
+    // Ищем любой кликабельный элемент или текстовый узел с нужным названием в левой части экрана
+    const candidates = Array.from(root.querySelectorAll('div, span, button, [role="button"], [role="menuitem"], [role="tab"]')) as HTMLElement[];
+    const target = candidates.find(el => {
+        const rect = el.getBoundingClientRect();
+        // Берем только видимые элементы в левой колонке (x < 350), чтобы не нажать на сообщение в чате
+        if (rect.width === 0 || rect.height === 0 || rect.left > 350) return false;
+        return el.textContent?.trim() === text;
+    });
+
+    if (target) {
+        // Кликаем по самому элементу и отправляем полноценное событие мыши для React
+        target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+        target.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, cancelable: true }));
+        target.click();
+        return true;
+    }
+    return false;
+}
+
+function openAuditLogSequence() {
     const guildId = SelectedGuildStore.getGuildId();
     if (!guildId) return;
 
-    // 1. Пробуем открыть через выпадающее меню названия сервера
-    const headerBtn = document.querySelector('[class*="header_"] [role="button"], header[class*="header_"]') as HTMLElement | null;
-    if (headerBtn) {
-        headerBtn.click();
+    const guild = GuildStore.getGuild(guildId);
+    if (!guild) return;
+
+    // Шаг 1: Кликаем по названию сервера в левом верхнем углу (например, "yooma.su")
+    if (!clickElementByText(guild.name)) return;
+
+    // Шаг 2: Через 100 мс нажимаем "Настройки сервера"
+    setTimeout(() => {
+        const clickedSettings = clickElementByText("Настройки сервера") || clickElementByText("Server Settings");
+        if (!clickedSettings) return;
+
+        // Шаг 3: Еще через 200 мс нажимаем "Журнал аудита"
         setTimeout(() => {
-            const settingsItem = Array.from(document.querySelectorAll('[role="menuitem"]'))
-                .find(el => el.textContent?.includes("Настройки сервера") || el.textContent?.includes("Server Settings")) as HTMLElement | undefined;
-            if (settingsItem) {
-                settingsItem.click();
-                setTimeout(() => {
-                    const auditTab = Array.from(document.querySelectorAll('[role="tab"]'))
-                        .find(el => el.textContent?.trim() === "Журнал аудита" || el.textContent?.trim() === "Audit Log") as HTMLElement | undefined;
-                    auditTab?.click();
-                }, 150);
-            }
-        }, 80);
-    }
+            clickElementByText("Журнал аудита") || clickElementByText("Audit Log");
+        }, 200);
+    }, 100);
 }
 
 export default definePlugin({
@@ -64,7 +80,7 @@ export default definePlugin({
                         aria-label="Журнал аудита"
                         onClick={e => {
                             props.onClick?.(e);
-                            openAuditLog();
+                            openAuditLogSequence();
                         }}
                         style={{
                             display: "flex",

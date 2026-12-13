@@ -1,5 +1,8 @@
+import { findByPropsLazy } from "@webpack";
 import { SelectedGuildStore, Tooltip } from "@webpack/common";
 import definePlugin from "@utils/types";
+
+const GuildSettingsActions = findByPropsLazy("open", "setSection");
 
 function AuditLogIcon() {
     return (
@@ -9,25 +12,27 @@ function AuditLogIcon() {
     );
 }
 
-function openAuditLogViaUI() {
-    // 1. Кликаем по заголовку сервера в левом верхнем углу, чтобы открыть его меню
-    const guildHeader = document.querySelector('header[class*="header_"]') as HTMLElement | null;
-    if (!guildHeader) return;
-    guildHeader.click();
+function openAuditLog() {
+    const guildId = SelectedGuildStore.getGuildId();
+    if (!guildId) return;
 
-    // 2. Через 80 мс нажимаем "Настройки сервера" в открывшемся меню
-    setTimeout(() => {
-        const settingsItem = Array.from(document.querySelectorAll('[role="menuitem"]'))
-            .find(el => el.textContent?.includes("Настройки сервера") || el.textContent?.includes("Server Settings")) as HTMLElement | undefined;
-        settingsItem?.click();
-
-        // 3. Еще через 150 мс выбираем вкладку "Журнал аудита"
+    // 1. Пробуем открыть через выпадающее меню названия сервера
+    const headerBtn = document.querySelector('[class*="header_"] [role="button"], header[class*="header_"]') as HTMLElement | null;
+    if (headerBtn) {
+        headerBtn.click();
         setTimeout(() => {
-            const auditTab = Array.from(document.querySelectorAll('[role="tab"]'))
-                .find(el => el.textContent?.trim() === "Журнал аудита" || el.textContent?.trim() === "Audit Log") as HTMLElement | undefined;
-            auditTab?.click();
-        }, 150);
-    }, 80);
+            const settingsItem = Array.from(document.querySelectorAll('[role="menuitem"]'))
+                .find(el => el.textContent?.includes("Настройки сервера") || el.textContent?.includes("Server Settings")) as HTMLElement | undefined;
+            if (settingsItem) {
+                settingsItem.click();
+                setTimeout(() => {
+                    const auditTab = Array.from(document.querySelectorAll('[role="tab"]'))
+                        .find(el => el.textContent?.trim() === "Журнал аудита" || el.textContent?.trim() === "Audit Log") as HTMLElement | undefined;
+                    auditTab?.click();
+                }, 150);
+            }
+        }, 80);
+    }
 }
 
 export default definePlugin({
@@ -57,7 +62,10 @@ export default definePlugin({
                         role="button"
                         tabIndex={0}
                         aria-label="Журнал аудита"
-                        onClick={openAuditLogViaUI}
+                        onClick={e => {
+                            props.onClick?.(e);
+                            openAuditLog();
+                        }}
                         style={{
                             display: "flex",
                             alignItems: "center",
@@ -68,8 +76,14 @@ export default definePlugin({
                             cursor: "pointer",
                             color: "var(--interactive-normal)"
                         }}
-                        onMouseEnter={e => (e.currentTarget.style.color = "var(--interactive-hover)")}
-                        onMouseLeave={e => (e.currentTarget.style.color = "var(--interactive-normal)")}
+                        onMouseEnter={e => {
+                            props.onMouseEnter?.(e);
+                            e.currentTarget.style.color = "var(--interactive-hover)";
+                        }}
+                        onMouseLeave={e => {
+                            props.onMouseLeave?.(e);
+                            e.currentTarget.style.color = "var(--interactive-normal)";
+                        }}
                     >
                         <AuditLogIcon />
                     </div>

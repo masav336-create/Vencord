@@ -1,9 +1,9 @@
-import { addHeaderBarButton, removeHeaderBarButton } from "@api/HeaderBar";
-import { findByPropsLazy } from "@webpack";
+import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
 import { SelectedGuildStore } from "@webpack/common";
 import definePlugin from "@utils/types";
 
 const GuildSettingsActions = findByPropsLazy("open", "setSection");
+const HeaderBarIcon = findComponentByCodeLazy(".HEADER_BAR_BADGE_TOP:", '"aria-haspopup":');
 
 function AuditLogIcon() {
     return (
@@ -18,23 +18,29 @@ export default definePlugin({
     description: "Добавляет кнопку быстрого открытия Журнала аудита в верхнюю панель канала",
     authors: [{ name: "User", id: 0n }],
 
-    start() {
-        addHeaderBarButton("audit-log-btn", () => {
-            const guildId = SelectedGuildStore.getGuildId();
-            if (!guildId) return null;
+    patches: [
+        {
+            find: "Missing channel in Channel.renderHeaderToolbar",
+            replacement: {
+                match: /(?<=renderHeaderToolbar"\);let (\i)=\[\];)/,
+                replace: "$1.push($self.renderButton());"
+            }
+        }
+    ],
 
-            return {
-                icon: AuditLogIcon,
-                tooltip: "Журнал аудита",
-                onClick: () => {
+    renderButton() {
+        const guildId = SelectedGuildStore.getGuildId();
+        if (!guildId) return null;
+
+        return (
+            <HeaderBarIcon
+                key="audit-log-btn"
+                icon={AuditLogIcon}
+                tooltip="Журнал аудита"
+                onClick={() => {
                     GuildSettingsActions.open(guildId, "AUDIT_LOG");
-                }
-            };
-        });
-    },
-
-    stop() {
-        removeHeaderBarButton("audit-log-btn");
+                }}
+            />
+        );
     }
 });
-

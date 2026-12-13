@@ -40,8 +40,12 @@ export default definePlugin({
                         tabIndex={0}
                         aria-label="Журнал аудита"
                         onClick={() => {
-                            GuildSettingsActions.open(guildId, "AUDIT_LOG");
-                            setTimeout(() => GuildSettingsActions.setSection("AUDIT_LOG"), 50);
+                            GuildSettingsActions.open(guildId);
+                            setTimeout(() => {
+                                const tab = Array.from(document.querySelectorAll('[role="tab"]'))
+                                    .find(el => el.textContent?.trim() === "Журнал аудита") as HTMLElement | undefined;
+                                tab?.click();
+                            }, 100);
                         }}
                         style={{
                             display: "flex",
